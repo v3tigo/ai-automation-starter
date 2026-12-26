@@ -1,0 +1,9 @@
+{
+  "event_id": "sample-lead-001",
+  "source": "n8n-demo",
+  "text": "Hi, we run a 15-person logistics agency and spend 10 hours a week copying shipment updates from emails into Google Sheets. Can you help automate this?",
+  "metadata": {
+    "sender": "ops@example-logistics.com",
+    "company": "Example Logistics"
+  }
+}

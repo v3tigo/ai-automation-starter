@@ -1,0 +1,68 @@
+name: AI Automation Worker
+
+on:
+  # Triggered via webhook from n8n, Make, Zapier, or any CRM/app
+  repository_dispatch:
+    types: [run-automation]
+
+  # Optional scheduled run (uncomment to enable, e.g. weekdays at 08:00 UTC)
+  # schedule:
+  #   - cron: "0 8 * * 1-5"
+
+  # Manual "Run workflow" button in GitHub Actions UI
+  workflow_dispatch:
+    inputs:
+      event_id:
+        description: "Optional unique ID for idempotency"
+        required: false
+        default: "manual-test-001"
+      source:
+        description: "Source tool (e.g. manual, n8n, make, zapier)"
+        required: false
+        default: "manual"
+      text:
+        description: "Sample input text to process"
+        required: false
+        default: "Hi team, we're interested in automating our weekly client reporting and CRM lead intake. Budget is around $2k-$5k and we'd like to start next month."
+
+concurrency:
+  group: ai-automation-worker
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run automation
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://api.openai.com/v1' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-4o-mini' }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          CALLBACK_WEBHOOK_URL: ${{ secrets.CALLBACK_WEBHOOK_URL }}
+          EVENT_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+          INPUT_EVENT_ID: ${{ inputs.event_id }}
+          INPUT_SOURCE: ${{ inputs.source }}
+          INPUT_TEXT: ${{ inputs.text }}
+        run: python scripts/run_automation.py
+
+      - name: Notify Slack on failure
+        if: failure() && env.SLACK_WEBHOOK_URL != ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -s -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"⚠️ *AI Automation Failed* in \`${{ github.repository }}\` — <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View run logs>\"}" \
+            "$SLACK_WEBHOOK_URL"
