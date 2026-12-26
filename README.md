@@ -110,3 +110,52 @@ Send an HTTP `POST` request:
 2. Add a prompt template in `prompts/<workflow_name>.md`.
 3. Add deterministic business rules in `src/automation/routing.py`.
 4. Add a sample payload in `samples/` and tests in `tests/`.
+
+
+---
+
+## Demo (Dry-Run Output)
+
+**Command:**
+```bash
+PYTHONPATH=src python3 -m automation.cli --payload samples/lead_triage.json --dry-run
+```
+
+**Captured Output (truncated):**
+```json
+{
+  "event_id": "lead-2026-001",
+  "fingerprint": "6fd4bf0d5eda6391be4dc099",
+  "source": "n8n",
+  "workflow": "lead_triage",
+  "analysis": {
+    "category": "qualified_lead",
+    "priority": "high",
+    "urgency_score": 8,
+    "company": "Example Logistics",
+    "estimated_budget": "$2k-$5k",
+    "confidence": 0.89
+  },
+  "routing": {
+    "decision": "human_review",
+    "needs_human_review": true,
+    "reasons": ["high-priority qualified lead flagged for personalized review"],
+    "target_queue": "lead_triage_review"
+  },
+  "usage": {
+    "mode": "dry_run"
+  }
+}
+```
+
+## Test Results
+
+**Command:** `PYTHONPATH=src pytest tests -v`
+```text
+13 passed in 0.46s
+```
+Covers payload validation, idempotency fingerprinting, dry-run execution across all 3 workflows (`lead_triage`, `support_triage`, `invoice_extract`), HITL routing rules, HMAC verification, Slack Block Kit formatting, and JSON repair retries.
+
+## Limitations
+- **File-Based Idempotency Store:** Default JSON state file is intended for single-runner or low-volume GitHub Actions jobs; high-concurrency webhooks should back idempotency with Redis or Postgres.
+- **Dry-Run Simulation:** `--dry-run` validates schemas and routing deterministically without calling live OpenAI/Anthropic/Slack endpoints.
