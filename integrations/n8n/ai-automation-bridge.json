@@ -1,0 +1,106 @@
+{
+  "name": "AI Automation Engine — GitHub Actions Bridge",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-automation-inbound",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "inbound-webhook",
+      "name": "Inbound Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/v3tigo/ai-automation-starter/dispatches",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"event_type\": \"run-automation\",\n  \"client_payload\": {\n    \"event_id\": \"{{ $json.body.event_id || $execution.id }}\",\n    \"source\": \"n8n\",\n    \"workflow\": \"{{ $json.body.workflow || 'lead_triage' }}\",\n    \"text\": {{ JSON.stringify($json.body.text || '') }},\n    \"metadata\": {{ JSON.stringify($json.body.metadata || {}) }}\n  }\n}",
+        "options": {}
+      },
+      "id": "trigger-github-actions",
+      "name": "Trigger GitHub Actions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-automation-callback",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "callback-webhook",
+      "name": "Receive AI Result Callback",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 540]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.body.routing.needs_human_review }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "route-hitl",
+      "name": "Needs Human Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [500, 540]
+    }
+  ],
+  "connections": {
+    "Inbound Event Webhook": {
+      "main": [
+        [
+          {
+            "node": "Trigger GitHub Actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive AI Result Callback": {
+      "main": [
+        [
+          {
+            "node": "Needs Human Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
