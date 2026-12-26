@@ -1,0 +1,12 @@
+{
+  "patient_ref": "DC-2026-88",
+  "home_meds": [
+    {"name": "Lisinopril", "dose": "10 mg", "frequency": "daily"},
+    {"name": "Metformin", "dose": "500 mg", "frequency": "BID"}
+  ],
+  "discharge_meds": [
+    {"name": "Lisinopril", "dose": "20 mg", "frequency": "daily"},
+    {"name": "Apixaban", "dose": "5 mg", "frequency": "BID"}
+  ],
+  "follow_up_days": 7
+}
