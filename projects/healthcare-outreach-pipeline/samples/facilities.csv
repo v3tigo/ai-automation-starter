@@ -1,0 +1,5 @@
+facility_name,facility_type,domain,contact_name,contact_email,city,notes
+BrightSmile Dental Care,dental,example.com,Dr. Adeyemi,frontdesk@brightsmile.example,Lagos,Patients call or WhatsApp for appointments; no online intake form
+Apex Diagnostic Lab,diagnostic_lab,example.org,Lab Manager,ops@apexlab.example,Abuja,Manual PDF lab report dispatch and phone follow-ups
+Haven Psychiatric Clinic,psychiatric,example.net,Care Coordinator,intake@havenpsych.example,Lagos,Long intake questionnaires and insurance prior-auth delays
+St. Jude Community Hospital,hospital,example.com,Admin Lead,admin@stjude-demo.example,Ibadan,High discharge volume with manual medication follow-up calls
