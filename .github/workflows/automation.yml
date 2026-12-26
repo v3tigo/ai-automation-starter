@@ -1,32 +1,46 @@
-name: AI Automation Worker
+name: AI Automation Engine
 
 on:
-  # Triggered via webhook from n8n, Make, Zapier, or any CRM/app
+  # Webhook trigger from n8n, Make, Zapier, CRMs, or custom apps
   repository_dispatch:
     types: [run-automation]
 
-  # Optional scheduled run (uncomment to enable, e.g. weekdays at 08:00 UTC)
+  # Optional scheduled batch run (uncomment to enable, e.g. weekdays at 08:00 UTC)
   # schedule:
   #   - cron: "0 8 * * 1-5"
 
-  # Manual "Run workflow" button in GitHub Actions UI
+  # Manual trigger from the GitHub Actions UI
   workflow_dispatch:
     inputs:
+      workflow:
+        description: "Workflow to execute"
+        required: true
+        type: choice
+        options:
+          - lead_triage
+          - support_triage
+          - invoice_extract
+        default: lead_triage
       event_id:
-        description: "Optional unique ID for idempotency"
+        description: "Unique ID for idempotency (leave blank to fingerprint content)"
         required: false
-        default: "manual-test-001"
+        default: ""
       source:
-        description: "Source tool (e.g. manual, n8n, make, zapier)"
+        description: "Source tool (manual, n8n, make, zapier)"
         required: false
         default: "manual"
       text:
-        description: "Sample input text to process"
+        description: "Input text to process"
+        required: true
+        default: "Hi team, we spend 10 hours/week manually copying leads from email to HubSpot. Budget is $3k-$5k."
+      dry_run:
+        description: "Force dry-run mode (no live LLM call)"
         required: false
-        default: "Hi team, we're interested in automating our weekly client reporting and CRM lead intake. Budget is around $2k-$5k and we'd like to start next month."
+        type: boolean
+        default: false
 
 concurrency:
-  group: ai-automation-worker
+  group: ai-automation-${{ github.event.client_payload.workflow || inputs.workflow || 'default' }}
   cancel-in-progress: false
 
 jobs:
@@ -41,28 +55,59 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+      - name: Install package
+        run: pip install -e .
 
-      - name: Run automation
+      - name: Restore idempotency state cache
+        id: state-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .automation_state.json
+          key: automation-state-${{ github.run_id }}
+          restore-keys: |
+            automation-state-
+
+      - name: Execute automation engine
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://api.openai.com/v1' }}
           LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-4o-mini' }}
+          CONFIDENCE_THRESHOLD: ${{ vars.CONFIDENCE_THRESHOLD || '0.75' }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           CALLBACK_WEBHOOK_URL: ${{ secrets.CALLBACK_WEBHOOK_URL }}
+          CALLBACK_SIGNING_SECRET: ${{ secrets.CALLBACK_SIGNING_SECRET }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
           EVENT_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
           INPUT_EVENT_ID: ${{ inputs.event_id }}
           INPUT_SOURCE: ${{ inputs.source }}
+          INPUT_WORKFLOW: ${{ inputs.workflow }}
           INPUT_TEXT: ${{ inputs.text }}
-        run: python scripts/run_automation.py
+          STATE_FILE: .automation_state.json
+          OUTPUT_FILE: output/result.json
+        run: ai-automate
 
-      - name: Notify Slack on failure
+      - name: Save idempotency state cache
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: .automation_state.json
+          key: automation-state-${{ github.run_id }}
+
+      - name: Upload run result artifact
+        if: always() && hashFiles('output/result.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: automation-result-${{ github.run_id }}
+          path: output/result.json
+          retention-days: 30
+
+      - name: Alert Slack on failure
         if: failure() && env.SLACK_WEBHOOK_URL != ''
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: |
           curl -s -X POST -H 'Content-type: application/json' \
-            --data "{\"text\":\"⚠️ *AI Automation Failed* in \`${{ github.repository }}\` — <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View run logs>\"}" \
+            --data "{\"text\":\"🚨 *AI Automation Failed* in \`${{ github.repository }}\` — <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View run logs>\"}" \
             "$SLACK_WEBHOOK_URL"

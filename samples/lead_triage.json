@@ -1,0 +1,10 @@
+{
+  "event_id": "lead-2026-001",
+  "source": "n8n",
+  "workflow": "lead_triage",
+  "text": "Hi team, we run a 15-person logistics agency and spend 10 hours a week copying shipment updates from emails into Google Sheets. Budget is $2k-$5k and we'd like to automate this next month.",
+  "metadata": {
+    "sender": "ops@example-logistics.com",
+    "company": "Example Logistics"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "event_id": "inv-2026-001",
+  "source": "zapier",
+  "workflow": "invoice_extract",
+  "text": "INVOICE #INV-2026-0412 from Acme Cloud Services. Date: 2026-12-20. Due: 2027-01-19. Item: Monthly automation infrastructure x1 @ $1,200.00. Subtotal: $1,200.00. Tax: $90.00. Total Due: $1,290.00 USD.",
+  "metadata": {
+    "vendor": "Acme Cloud Services",
+    "inbox": "ap@company.com"
+  }
+}

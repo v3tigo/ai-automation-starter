@@ -1,0 +1,10 @@
+{
+  "event_id": "sup-2026-001",
+  "source": "make",
+  "workflow": "support_triage",
+  "text": "Urgent: our Stripe webhook sync stopped updating customer invoices about 2 hours ago and 14 customers didn't get receipts.",
+  "metadata": {
+    "customer_tier": "enterprise",
+    "ticket_id": "ZD-9042"
+  }
+}
