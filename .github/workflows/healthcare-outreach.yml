@@ -40,7 +40,7 @@ jobs:
         run: |
           FLAG=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then FLAG="--dry-run"; fi
-          health-outreach --input samples/facilities.csv --weekly-cap "${{ inputs.weekly_cap }}" $FLAG
+          health-outreach --input samples/facilities.csv --weekly-cap "${{ inputs.weekly_cap || '15' }}" $FLAG
       - uses: actions/upload-artifact@v4
         with:
           name: weekly-healthcare-outreach-${{ github.run_id }}
