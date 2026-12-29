@@ -1,6 +1,6 @@
 # AI Automation Engine (GitHub Actions + n8n / Make / Zapier)
 
-A production-grade, reusable AI automation template designed for agencies and ops teams. Zero servers to maintain—all code, prompts, tests, and audit trails live in GitHub.
+A prototype, reusable AI automation template for agencies and ops teams. It runs on GitHub Actions, so there is no server of your own to maintain. Code, prompts and tests live in this repository. Built with AI assistance.
 
 ## Architecture
 
@@ -18,19 +18,19 @@ flowchart LR
 
 ## Key Features
 
-- **Multi-workflow routing:** `lead_triage`, `support_triage`, and `invoice_extract` out of the box, each with its own strict **Pydantic v2 schema** and decoupled prompt template in `prompts/`.
-- **Resilient LLM client:** Works with any OpenAI-compatible endpoint (OpenAI, OpenRouter, Gemini, etc.) with exponential backoff on `429`/`5xx`, automatic **JSON/schema repair retries**, and token/cost tracking.
-- **Deterministic Human-in-the-Loop (HITL) gating:** Low confidence, critical priority, sensitive support categories (`billing`, `account_access`), high-value invoices (`>= $1,000`), and **invoice math mismatches** (`subtotal + tax != total`) automatically route to human review.
-- **Idempotency without git noise:** Uses SHA-256 fingerprinting and TTL pruning persisted via **GitHub Actions cache** (no bot commits polluting `main`).
+- **Multi-workflow routing:** `lead_triage`, `support_triage`, and `invoice_extract`, each with its own strict **Pydantic v2 schema** and prompt template in `prompts/`.
+- **LLM client:** Works with OpenAI-compatible endpoints (OpenAI, OpenRouter, Gemini, etc.) with exponential backoff on `429`/`5xx`, automatic **JSON/schema repair retries**, and token/cost tracking.
+- **Deterministic Human-in-the-Loop (HITL) gating:** Low confidence, critical priority, sensitive support categories (`billing`, `account_access`), high-value invoices (`>= $1,000`), and **invoice math mismatches** (`subtotal + tax != total`) route to human review.
+- **Idempotency without git noise:** SHA-256 fingerprinting and TTL pruning persisted via **GitHub Actions cache**.
 - **Signed callbacks:** Sends `X-Automation-Signature` (HMAC-SHA256) on outbound webhooks so n8n/Make/Zapier can verify authenticity.
 - **Observability:** Structured JSON logs, Slack Block Kit cards, GitHub Actions **Step Summary** tables, and 30-day **JSON artifacts**.
-- **CI included:** Automated `ruff` linting and `pytest` checks on every push and PR.
+- **CI included:** `ruff` linting and `pytest` checks on every push and PR.
 
 ## Project Layout
 
 ```text
 .github/workflows/
-  automation.yml          # Production worker workflow (webhook / cron / manual)
+  automation.yml          # Worker workflow (webhook / cron / manual)
   ci.yml                  # Lint + test pipeline
 prompts/
   lead_triage.md          # Decoupled system prompts
@@ -43,7 +43,7 @@ samples/
 src/automation/
   cli.py                  # CLI entrypoint (`ai-automate`)
   config.py               # Typed env config loader
-  llm.py                  # Resilient LLM client + dry-run mode
+  llm.py                  # LLM client + dry-run mode
   notifiers.py            # HMAC webhooks, Slack Block Kit, Step Summary
   routing.py              # Deterministic HITL & invoice reconciliation rules
   schemas.py              # Pydantic v2 input/output contracts
@@ -54,7 +54,7 @@ tests/
 
 ## 1. Local Setup & Dry-Run Testing
 
-No API key is needed to test—dry-run mode automatically activates when `LLM_API_KEY` is unset:
+No API key is needed to test. Dry-run mode activates when `LLM_API_KEY` is unset:
 
 ```bash
 pip install -e ".[dev]"
@@ -111,7 +111,6 @@ Send an HTTP `POST` request:
 3. Add deterministic business rules in `src/automation/routing.py`.
 4. Add a sample payload in `samples/` and tests in `tests/`.
 
-
 ---
 
 ## Demo (Dry-Run Output)
@@ -157,5 +156,5 @@ PYTHONPATH=src python3 -m automation.cli --payload samples/lead_triage.json --dr
 Covers payload validation, idempotency fingerprinting, dry-run execution across all 3 workflows (`lead_triage`, `support_triage`, `invoice_extract`), HITL routing rules, HMAC verification, Slack Block Kit formatting, and JSON repair retries.
 
 ## Limitations
-- **File-Based Idempotency Store:** Default JSON state file is intended for single-runner or low-volume GitHub Actions jobs; high-concurrency webhooks should back idempotency with Redis or Postgres.
-- **Dry-Run Simulation:** `--dry-run` validates schemas and routing deterministically without calling live OpenAI/Anthropic/Slack endpoints.
+- **File-Based Idempotency Store:** The default JSON state file is intended for single-runner or low-volume GitHub Actions jobs; high-concurrency webhooks should use Redis or Postgres.
+- **Dry-Run Simulation:** `--dry-run` validates schemas and routing without calling live OpenAI/Anthropic/Slack endpoints.
